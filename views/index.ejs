@@ -3,117 +3,439 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>chat with some rooms</title>
+    <title>chat with some channels</title>
     <style>
         * {
-            background-color: rgb(229, 231, 233);
-            color: rgb(36, 40, 43);
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-            text-align: center;
-            margin-bottom: 5px;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Lato, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #0D1F2D;
+            color: #D1D2D3;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            padding: 16px;
+        }
+
+        .app-layout {
+            width: 100%;
+            max-width: 960px;
+            height: 100%;
+            background-color: #1A1D21;
+            border: 1px solid #35373B;
+            border-radius: 12px;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Left Sidebar (Slack Blue Theme) */
+        .sidebar {
+            width: 230px;
+            background-color: #102A3C;
+            border-right: 1px solid #244359;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .workspace-header {
+            padding: 16px;
+            border-bottom: 1px solid #244359;
+            font-size: 16px;
+            font-weight: 700;
+            color: #FFFFFF;
+        }
+
+        .sidebar-section-title {
+            padding: 14px 16px 6px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #9BB5C7;
+        }
+
+        #channelList {
+            list-style: none;
+            overflow-y: auto;
+            padding: 4px 8px 16px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        #channelList::-webkit-scrollbar {
+            width: 6px;
+        }
+        #channelList::-webkit-scrollbar-thumb {
+            background-color: #244359;
+            border-radius: 3px;
+        }
+
+        .channel-item {
+            padding: 7px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            color: #B9CEDB;
+            cursor: pointer;
+            transition: background-color 0.12s, color 0.12s;
+            user-select: none;
+        }
+
+        .channel-item:hover {
+            background-color: #1A3C54;
+            color: #FFFFFF;
+        }
+
+        .channel-item.active {
+            background-color: #1264A3;
+            color: #FFFFFF;
+            font-weight: 600;
+        }
+
+        /* Main Chat Pane */
+        .chat-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .header {
+            background-color: #12263A;
+            padding: 14px 18px;
+            border-bottom: 1px solid #2B4257;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        #roomTitle {
+            font-size: 17px;
+            font-weight: 700;
+            color: #FFFFFF;
+        }
+
+        #nameForm {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            font-size: 13px;
+            color: #ABABAD;
         }
 
         input {
-            border-radius: 4px;
+            background-color: #222529;
+            color: #D1D2D3;
+            border: 1px solid #565856;
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+
+        input::placeholder {
+            color: #868686;
+        }
+
+        input:focus {
+            border-color: #1D9BD1;
         }
 
         button {
-            border-radius: 12px;
-            padding: 4px 10px;
+            background-color: #1264A3;
+            color: #FFFFFF;
+            border: none;
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+
+        button:hover {
+            background-color: #1D9BD1;
         }
 
         #error_line {
-            color: red;
-            font-size: 10px;
-            margin: 0px 0px 0px 0px;
+            color: #E01E5A;
+            font-size: 12px;
+        }
+
+        #error_line:empty {
+            display: none;
+        }
+
+        /* Message Feed */
+        #message_container {
+            flex: 1;
+            list-style: none;
+            padding: 16px 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background-color: #1A1D21;
+        }
+
+        #message_container::-webkit-scrollbar {
+            width: 8px;
+        }
+        #message_container::-webkit-scrollbar-thumb {
+            background-color: #35373B;
+            border-radius: 4px;
+        }
+
+        .message-row {
+            display: flex;
+            flex-direction: column;
+            max-width: 75%;
+        }
+
+        .message-row.sent {
+            align-self: flex-end;
+            align-items: flex-end;
+        }
+
+        .message-row.received {
+            align-self: flex-start;
+            align-items: flex-start;
+        }
+
+        .meta-line {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            margin: 0 4px 3px 4px;
+        }
+
+        .sender-name {
+            font-size: 12px;
+            font-weight: 700;
+            color: #D1D2D3;
+        }
+
+        .timestamp {
+            font-size: 11px;
+            color: #868686;
+        }
+
+        .bubble {
+            padding: 9px 14px;
+            border-radius: 12px;
+            font-size: 15px;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+
+        .sent .bubble {
+            background-color: #1264A3;
+            color: #FFFFFF;
+            border-bottom-right-radius: 3px;
+        }
+
+        .received .bubble {
+            background-color: #222529;
+            color: #D1D2D3;
+            border: 1px solid #35373B;
+            border-bottom-left-radius: 3px;
+        }
+
+        /* Bottom Composer Box */
+        #inputForm {
+            display: flex;
+            gap: 8px;
+            margin: 0 16px 16px 16px;
+            padding: 8px 10px;
+            background-color: #222529;
+            border: 1px solid #565856;
+            border-radius: 8px;
+        }
+
+        #inputForm:focus-within {
+            border-color: #1D9BD1;
+        }
+
+        #input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 4px 6px;
+        }
+
+        #input:focus {
+            border: none;
         }
     </style>
 </head>
 <body>
-    <h1 id="roomTitle">Current username is ___ and in room 1</h1>
-    <form action="/check" id="nameForm" method="get">
-        <label for="nameInput">Enter a username (set this to allow texting):</label>
-        <input type="text" id="nameInput" placeholder="ex. john doe">
-        <button type="submit">set username</button>
-    </form>
+    <div class="app-layout">
+        <!-- Left Channel Sidebar -->
+        <aside class="sidebar">
+            <div class="workspace-header">Chat Workspace</div>
+            <div class="sidebar-section-title">Channels</div>
+            <ul id="channelList"></ul>
+        </aside>
 
-    <form action="POST" id="roomForm">
-        <label for="roomInput">Enter room number you want to be in (1-13):</label>
-        <input type="text" id="roomInput">
-        <button type="submit">change room</button>
-    </form>
+        <!-- Right Chat Area -->
+        <div class="chat-main">
+            <div class="header">
+                <h1 id="roomTitle"># channel-1 &bull; Username: ___</h1>
+                
+                <form action="/check" id="nameForm" method="get">
+                    <label for="nameInput">Username:</label>
+                    <input type="text" id="nameInput" placeholder="ex. john doe" name="username">
+                    <button type="submit">Set</button>
+                </form>
 
-    <form action="POST" id="inputForm">
-        <input id="input" type="text" placeholder="hello world!">
-        <button type="submit">send message</button>
-    </form>
+                <p id="error_line"></p>
+            </div>
 
-    <p id="error_line">if you have any errors they'll pop up here</p>
+            <ul id="message_container"></ul>
 
-    <ul id="message_container">
+            <form id="inputForm">
+                <input id="input" type="text" placeholder="Send a message to #channel-1...">
+                <button type="submit">Send</button>
+            </form>
+        </div>
+    </div>
 
-    </ul>
     <script src="/socket.io/socket.io.js"></script>
     <script>
         const socket = io();
         const inputForm = document.getElementById("inputForm");
-        const roomForm = document.getElementById("roomForm");
         const nameForm = document.getElementById("nameForm");
+        const messageContainer = document.getElementById("message_container");
+        const messageInput = document.getElementById("input");
+        const channelList = document.getElementById("channelList");
+
         // current is index 1 and past is index 0
         let rooms = [0, 1];
         let username = '';
 
-        nameForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            username = document.getElementById('nameInput').value;
-            document.getElementById('nameInput').value = '';
-            document.getElementById('roomTitle').textContent = `Username is ${username} and in room ${rooms[1]}`;
-            nameForm.style.display = 'none';
-            document.getElementById('message_container').innerHTML = '';
-        });
+        // Build 10 clickable channels in the sidebar
+        for (let i = 1; i <= 10; i++) {
+            const li = document.createElement('li');
+            li.classList.add('channel-item');
+            if (i === 1) li.classList.add('active');
+            li.textContent = `# channel-${i}`;
+            li.dataset.channel = i;
 
-        roomForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            input = parseInt(document.getElementById('roomInput').value);
-            if (Number.isInteger(input)) {
-                if (input <= 13 && input > 0) {
-                    rooms[0] = rooms[1];
-                    rooms[1] = input;
-                    document.getElementById('roomTitle').textContent = `Current username is ${username ? username : '___'} and in room ${rooms[1]}`;
-                    socket.emit('room_change',{ id: socket.id, prevroom: rooms[0], newroom: rooms[1] });
-                    document.getElementById('roomInput').value = '';
-                }
+            li.addEventListener('click', () => {
+                switchChannel(i);
+            });
+
+            channelList.appendChild(li);
+        }
+
+        function switchChannel(newChannel) {
+            if (newChannel === rooms[1]) return;
+
+            rooms[0] = rooms[1];
+            rooms[1] = newChannel;
+
+            document.getElementById('roomTitle').textContent = `# channel-${rooms[1]} • Username: ${username ? username : '___'}`;
+            messageInput.placeholder = `Send a message to #channel-${rooms[1]}...`;
+
+            document.querySelectorAll('.channel-item').forEach((item) => {
+                item.classList.toggle('active', Number(item.dataset.channel) === newChannel);
+            });
+
+            socket.emit('room_change', { id: socket.id, prevroom: rooms[0], newroom: rooms[1] });
+            messageContainer.innerHTML = '';
+        }
+
+        function getFormattedTime() {
+            return new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        }
+
+        function appendMessage(text, sender, isSent) {
+            const row = document.createElement('li');
+            row.classList.add('message-row', isSent ? 'sent' : 'received');
+
+            const metaLine = document.createElement('div');
+            metaLine.classList.add('meta-line');
+
+            if (!isSent) {
+                const nameLabel = document.createElement('span');
+                nameLabel.classList.add('sender-name');
+                nameLabel.textContent = sender;
+                metaLine.appendChild(nameLabel);
             }
-        })
+
+            const timeLabel = document.createElement('span');
+            timeLabel.classList.add('timestamp');
+            timeLabel.textContent = getFormattedTime();
+            metaLine.appendChild(timeLabel);
+
+            const bubble = document.createElement('div');
+            bubble.classList.add('bubble');
+            bubble.textContent = text;
+
+            row.appendChild(metaLine);
+            row.appendChild(bubble);
+            messageContainer.appendChild(row);
+            messageContainer.scrollTop = messageContainer.scrollHeight;
+        }
+
+        nameForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const enteredName = document.getElementById('nameInput').value.trim();
+            if (!enteredName) return;
+
+            try {
+                const response = await fetch(`/check?username=${encodeURIComponent(enteredName)}`);
+                
+                if (!response.ok) {
+                    document.getElementById('error_line').textContent = 'Username is already taken';
+                    return;
+                }
+
+                username = enteredName;
+                document.getElementById('nameInput').value = '';
+                document.getElementById('roomTitle').textContent = `# channel-${rooms[1]} • Username: ${username}`;
+                document.getElementById('error_line').textContent = '';
+                nameForm.remove();
+            } catch (err) {
+                document.getElementById('error_line').textContent = 'Error connecting to server';
+            }
+        });
 
         inputForm.addEventListener('submit', (e) => {
             e.preventDefault();
             if (!username) {
-                document.getElementById('error_line').textContent = 'You need a username to text';
+                document.getElementById('error_line').textContent = 'You need a username to send messages';
                 setTimeout(() => {
-                    document.getElementById('error_line').textContent = "If you have any error they'll pop up here";
+                    document.getElementById('error_line').textContent = '';
                 }, 5000);
                 return;
-            };
-            let input = document.getElementById("input").value;
+            }
+            const input = messageInput.value.trim();
+            if (!input) return;
+
             if (input.length > 250) {
-                document.getElementById('error_line').textContent = 'Your text is too long';
+                document.getElementById('error_line').textContent = 'Your message is too long';
                 return;
-            } 
+            }
+
+            const displayMsg = input.endsWith('!') ? `You screamed ${input}` : input;
+            appendMessage(displayMsg, username, true);
+
             socket.emit('client_message', { room: rooms[1], msg: input, username: username });
-            document.getElementById('input').value = '';
+            messageInput.value = '';
         });
 
         socket.on('server_message', (data) => {
-            console.log('message recieved: ', data.msg);
-            const container = document.createElement('p');
-            const message = `${data.username}: ${data.msg}`;
-            if (message[message.length - 1] === '!') {
-                container.textContent = `${data.username} screamed ${data.msg}`;
-            } else {
-                container.textContent = message;
-            }
-            document.getElementById('message_container').append(container);
+            const displayMsg = data.msg.endsWith('!') ? `${data.username} screamed ${data.msg}` : data.msg;
+            appendMessage(displayMsg, data.username, false);
         });
     </script>
 </body>

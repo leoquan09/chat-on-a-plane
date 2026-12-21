@@ -24,8 +24,20 @@ app.get('/', (req, res) => {
 });
 
 app.get('/check', (req, res) => {
-  console.log('someone sent a check');
-})
+  const username = req.query.username;
+
+  if (!username) {
+    return res.sendStatus(400);
+  }
+
+  if (!takenNames.includes(username)) {
+    takenNames.push(username);
+    res.sendStatus(200);
+  } else {
+    res.sendStatus(400);
+  }
+});
+
 
 io.on('connection', (socket) => {
   socket.join('room 1');
